@@ -1,0 +1,805 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <meta name="description"
+        content="中英翻译助手：划词即译，自动识别中英文方向，支持任意 OpenAI 兼容大模型接口。">
+    <title>中英翻译助手 · 划词即译，阅读无界</title>
+    <link rel="icon" href="../icons/icon16.png">
+    <link rel="stylesheet" href="https://unpkg.com/tdesign-vue-next/dist/tdesign.min.css">
+    <style>
+        [v-cloak] {
+            display: none;
+        }
+
+        body {
+            margin: 0;
+            background: var(--td-bg-color-page);
+            color: var(--td-text-color-primary);
+            font-family: var(--td-font-family);
+            -webkit-font-smoothing: antialiased;
+        }
+
+        a {
+            color: var(--td-text-color-link);
+            text-decoration: none;
+        }
+
+        .container {
+            width: 100%;
+            max-width: 1200px;
+            margin: 0 auto;
+            padding: 0 var(--td-size-8);
+        }
+
+        /* 顶栏：主容器背景与页面底层形成层级 */
+        .site-header {
+            position: sticky;
+            top: 0;
+            z-index: 10;
+            background: var(--td-bg-color-container);
+            border-bottom: 1px solid var(--td-component-stroke);
+        }
+
+        .header-inner {
+            display: flex;
+            align-items: center;
+            justify-content: space-between;
+            gap: var(--td-size-6);
+            height: var(--td-comp-size-xxxl);
+        }
+
+        .brand {
+            display: flex;
+            align-items: center;
+            gap: var(--td-size-3);
+            color: var(--td-text-color-primary);
+        }
+
+        .brand__logo {
+            width: var(--td-size-7);
+            height: var(--td-size-7);
+            border-radius: var(--td-radius-medium);
+        }
+
+        .brand__name {
+            font-size: var(--td-font-size-title-medium);
+            font-weight: 600;
+        }
+
+        .nav {
+            display: flex;
+            gap: var(--td-size-8);
+        }
+
+        .nav a {
+            color: var(--td-text-color-secondary);
+            font-size: var(--td-font-size-body-medium);
+        }
+
+        .nav a:hover {
+            color: var(--td-brand-color);
+        }
+
+        /* 首屏 */
+        .hero {
+            padding: var(--td-size-15) 0 var(--td-size-13);
+        }
+
+        .hero__inner {
+            display: grid;
+            grid-template-columns: 1.05fr 0.95fr;
+            gap: var(--td-size-10);
+            align-items: center;
+        }
+
+        .hero__title {
+            margin: var(--td-size-6) 0;
+            font-size: var(--td-font-size-display-large);
+            line-height: 1.2;
+        }
+
+        .hero__desc {
+            max-width: 520px;
+            margin: 0;
+            color: var(--td-text-color-secondary);
+            font-size: var(--td-font-size-body-large);
+            line-height: 1.8;
+        }
+
+        .hero__actions {
+            display: flex;
+            flex-wrap: wrap;
+            gap: var(--td-size-4);
+            margin-top: var(--td-size-8);
+        }
+
+        .hero__points {
+            display: grid;
+            gap: var(--td-size-3);
+            margin: var(--td-size-8) 0 0;
+            padding: 0;
+            list-style: none;
+        }
+
+        .hero__points li {
+            display: flex;
+            align-items: center;
+            gap: var(--td-size-2);
+            color: var(--td-text-color-secondary);
+            font-size: var(--td-font-size-body-medium);
+        }
+
+        .hero__points .t-icon {
+            color: var(--td-success-color);
+        }
+
+        /* 浏览器与翻译气泡演示 */
+        .mock-browser {
+            border: 1px solid var(--td-component-border);
+            border-radius: var(--td-radius-large);
+            background: var(--td-bg-color-container);
+            box-shadow: var(--td-shadow-2);
+            overflow: hidden;
+        }
+
+        .mock-browser__bar {
+            display: flex;
+            align-items: center;
+            gap: var(--td-size-2);
+            padding: var(--td-size-3) var(--td-size-4);
+            border-bottom: 1px solid var(--td-component-stroke);
+            background: var(--td-bg-color-secondarycontainer);
+        }
+
+        .mock-browser__dot {
+            width: 8px;
+            height: 8px;
+            border-radius: var(--td-radius-circle);
+            background: var(--td-gray-color-5);
+        }
+
+        .mock-browser__url {
+            margin-left: var(--td-size-3);
+            color: var(--td-text-color-placeholder);
+            font-size: var(--td-font-size-body-small);
+        }
+
+        .mock-browser__body {
+            position: relative;
+            min-height: 320px;
+            padding: var(--td-size-8);
+        }
+
+        .mock-browser__text {
+            margin: 0;
+            color: var(--td-text-color-secondary);
+            font-size: var(--td-font-size-body-medium);
+            line-height: 2.2;
+        }
+
+        .mock-browser__mark {
+            padding: 2px 4px;
+            border-radius: var(--td-radius-small);
+            background: var(--td-brand-color-light);
+            color: var(--td-brand-color);
+        }
+
+        .bubble {
+            position: absolute;
+            right: var(--td-size-6);
+            bottom: var(--td-size-6);
+            width: 260px;
+            max-width: calc(100% - var(--td-size-12));
+            border: 1px solid var(--td-component-border);
+            border-radius: var(--td-radius-medium);
+            background: var(--td-bg-color-container);
+            box-shadow: var(--td-shadow-3);
+            overflow: hidden;
+        }
+
+        .bubble__head {
+            display: flex;
+            align-items: center;
+            justify-content: space-between;
+            padding: var(--td-size-3) var(--td-size-4);
+            border-bottom: 1px solid var(--td-component-stroke);
+            color: var(--td-brand-color);
+            font-size: var(--td-font-size-body-small);
+            font-weight: 600;
+        }
+
+        .bubble__body {
+            padding: var(--td-size-4);
+            font-size: var(--td-font-size-body-medium);
+            line-height: 1.7;
+        }
+
+        .bubble__foot {
+            display: flex;
+            align-items: center;
+            gap: var(--td-size-2);
+            padding: 0 var(--td-size-4) var(--td-size-4);
+            color: var(--td-text-color-placeholder);
+            font-size: var(--td-font-size-body-small);
+        }
+
+        /* 通用区块 */
+        .section {
+            padding: var(--td-size-14) 0;
+        }
+
+        .section--soft {
+            background: var(--td-bg-color-secondarycontainer);
+        }
+
+        .section__title {
+            margin: 0 0 var(--td-size-3);
+            font-size: var(--td-font-size-headline-large);
+        }
+
+        .section__subtitle {
+            margin: 0 0 var(--td-size-10);
+            color: var(--td-text-color-secondary);
+            font-size: var(--td-font-size-body-large);
+        }
+
+        .features-grid,
+        .steps-grid {
+            display: grid;
+            grid-template-columns: repeat(3, minmax(0, 1fr));
+            gap: var(--td-size-6);
+        }
+
+        .feature-card__icon {
+            display: grid;
+            place-items: center;
+            width: var(--td-size-13);
+            height: var(--td-size-13);
+            margin-bottom: var(--td-size-5);
+            border-radius: var(--td-radius-medium);
+            background: var(--td-brand-color-light);
+            color: var(--td-brand-color);
+            font-size: 22px;
+        }
+
+        .feature-card__title,
+        .step__title {
+            margin: 0 0 var(--td-size-2);
+            font-size: var(--td-font-size-title-large);
+        }
+
+        .feature-card__desc,
+        .step__desc {
+            margin: 0;
+            color: var(--td-text-color-secondary);
+            font-size: var(--td-font-size-body-medium);
+            line-height: 1.7;
+        }
+
+        .step {
+            padding: var(--td-size-8);
+            border: 1px solid var(--td-component-stroke);
+            border-radius: var(--td-radius-medium);
+            background: var(--td-bg-color-container);
+        }
+
+        .step__num {
+            display: grid;
+            place-items: center;
+            width: var(--td-size-10);
+            height: var(--td-size-10);
+            margin-bottom: var(--td-size-5);
+            border-radius: var(--td-radius-circle);
+            background: var(--td-brand-color-light);
+            color: var(--td-brand-color);
+            font-weight: 700;
+        }
+
+        .provider-list {
+            display: flex;
+            flex-wrap: wrap;
+            gap: var(--td-size-4);
+        }
+
+        .provider-note {
+            margin-top: var(--td-size-6);
+            color: var(--td-text-color-placeholder);
+            font-size: var(--td-font-size-body-small);
+        }
+
+        .faq-wrap {
+            max-width: 860px;
+        }
+
+        .install {
+            text-align: center;
+        }
+
+        .install__card {
+            max-width: 860px;
+            margin: var(--td-size-8) auto 0;
+            padding: var(--td-size-10);
+            border: 1px solid var(--td-component-border);
+            border-radius: var(--td-radius-large);
+            background: var(--td-bg-color-container);
+            box-shadow: var(--td-shadow-1);
+            text-align: left;
+        }
+
+        .install__list {
+            margin: 0;
+            padding-left: var(--td-size-8);
+            color: var(--td-text-color-secondary);
+            line-height: 2.1;
+        }
+
+        /* 页脚 */
+        .site-footer {
+            padding: var(--td-size-10) 0;
+            border-top: 1px solid var(--td-component-stroke);
+            background: var(--td-bg-color-container);
+            color: var(--td-text-color-placeholder);
+            font-size: var(--td-font-size-body-small);
+        }
+
+        .footer-inner {
+            display: flex;
+            flex-wrap: wrap;
+            justify-content: space-between;
+            gap: var(--td-size-4);
+        }
+
+        .fallback {
+            padding: var(--td-size-14) var(--td-size-8);
+            color: var(--td-text-color-secondary);
+            text-align: center;
+        }
+
+        /* 平板与手机适配 */
+        @media (max-width: 960px) {
+            .hero__inner {
+                grid-template-columns: 1fr;
+            }
+
+            .features-grid,
+            .steps-grid {
+                grid-template-columns: repeat(2, minmax(0, 1fr));
+            }
+
+            .mock-browser__body {
+                min-height: 280px;
+            }
+        }
+
+        @media (max-width: 768px) {
+            .container {
+                padding: 0 var(--td-size-6);
+            }
+
+            .nav {
+                display: none;
+            }
+
+            .header__cta {
+                min-height: var(--td-size-13);
+            }
+
+            .hero {
+                padding: var(--td-size-12) 0 var(--td-size-10);
+            }
+
+            .hero__title {
+                font-size: var(--td-font-size-headline-large);
+            }
+
+            .hero__desc {
+                font-size: var(--td-font-size-body-medium);
+            }
+
+            .features-grid,
+            .steps-grid {
+                grid-template-columns: 1fr;
+            }
+
+            .section {
+                padding: var(--td-size-12) 0;
+            }
+
+            .section__title {
+                font-size: var(--td-font-size-headline-medium);
+            }
+
+            .section__subtitle {
+                margin-bottom: var(--td-size-8);
+                font-size: var(--td-font-size-body-medium);
+            }
+
+            .bubble {
+                right: var(--td-size-4);
+                bottom: var(--td-size-4);
+                width: 220px;
+            }
+
+            .install__card {
+                padding: var(--td-size-6);
+            }
+        }
+
+        @media (max-width: 480px) {
+            .brand__name {
+                font-size: var(--td-font-size-body-large);
+            }
+
+            .hero__actions .t-button {
+                width: 100%;
+            }
+
+            .mock-browser__body {
+                padding: var(--td-size-6);
+            }
+        }
+    </style>
+</head>
+<body>
+    <div id="app" v-cloak>
+        <header class="site-header">
+            <div class="container header-inner">
+                <a class="brand" href="#top" aria-label="返回顶部">
+                    <img class="brand__logo" src="../icons/icon48.png"
+                        alt="中英翻译助手图标">
+                    <span class="brand__name">中英翻译助手</span>
+                </a>
+                <nav class="nav" aria-label="主导航">
+                    <a href="#features">核心功能</a>
+                    <a href="#steps">使用方式</a>
+                    <a href="#providers">模型支持</a>
+                    <a href="#faq">常见问题</a>
+                </nav>
+                <t-button class="header__cta" theme="primary" size="small"
+                    @click="goToSection('install')">免费安装</t-button>
+            </div>
+        </header>
+
+        <main>
+            <section class="hero" id="top">
+                <div class="container hero__inner">
+                    <div class="hero__content">
+                        <t-tag theme="primary" variant="light" shape="round">
+                            Manifest V3 · 开源免费
+                        </t-tag>
+                        <h1 class="hero__title">划词即译<br>阅读无界</h1>
+                        <p class="hero__desc">
+                            选中网页上的英文或中文，翻译气泡即刻出现。自动识别语言方向，
+                            由你选择的大模型提供译文，密钥只保存在本机。
+                        </p>
+                        <div class="hero__actions">
+                            <t-button theme="primary" size="large"
+                                @click="goToSection('install')">
+                                查看安装指南
+                                <template #suffix>
+                                    <t-icon name="arrow-right"></t-icon>
+                                </template>
+                            </t-button>
+                            <t-button theme="default" variant="outline" size="large"
+                                tag="a" :href="repoUrl" target="_blank">
+                                <template #icon>
+                                    <t-icon name="logo-github"></t-icon>
+                                </template>
+                                GitHub 源码
+                            </t-button>
+                        </div>
+                        <ul class="hero__points">
+                            <li>
+                                <t-icon name="check-circle"></t-icon>
+                                无需订阅，使用自己的 API Key
+                            </li>
+                            <li>
+                                <t-icon name="check-circle"></t-icon>
+                                支持 OpenAI / DeepSeek / 通义千问等兼容接口
+                            </li>
+                            <li>
+                                <t-icon name="check-circle"></t-icon>
+                                快捷键 Alt + T，右键菜单也能翻译
+                            </li>
+                        </ul>
+                    </div>
+                    <div class="hero__visual">
+                        <div class="mock-browser">
+                            <div class="mock-browser__bar">
+                                <span class="mock-browser__dot"></span>
+                                <span class="mock-browser__dot"></span>
+                                <span class="mock-browser__dot"></span>
+                                <span class="mock-browser__url">docs / reading.html</span>
+                            </div>
+                            <div class="mock-browser__body">
+                                <p class="mock-browser__text">
+                                    Reading across languages should feel
+                                    <span class="mock-browser__mark">effortless</span>.
+                                    Select any sentence and the translation appears
+                                    right where you need it.
+                                </p>
+                                <div class="bubble">
+                                    <div class="bubble__head">
+                                        <span>英文 → 中文</span>
+                                        <t-icon name="translate"></t-icon>
+                                    </div>
+                                    <div class="bubble__body">
+                                        跨语言阅读本该轻松自如。选中任意句子，译文就会出现在你需要的地方。
+                                    </div>
+                                    <div class="bubble__foot">
+                                        <t-icon name="copy"></t-icon>
+                                        复制译文
+                                    </div>
+                                </div>
+                            </div>
+                        </div>
+                    </div>
+                </div>
+            </section>
+
+            <section class="section" id="features">
+                <div class="container">
+                    <h2 class="section__title">为高效阅读而设计</h2>
+                    <p class="section__subtitle">一处选中，即刻理解。把翻译留在你的阅读流里。</p>
+                    <div class="features-grid">
+                        <t-card v-for="item in features" :key="item.title" hover-shadow>
+                            <div class="feature-card__icon">
+                                <t-icon :name="item.icon"></t-icon>
+                            </div>
+                            <h3 class="feature-card__title">{{ item.title }}</h3>
+                            <p class="feature-card__desc">{{ item.desc }}</p>
+                        </t-card>
+                    </div>
+                </div>
+            </section>
+
+            <section class="section section--soft" id="steps">
+                <div class="container">
+                    <h2 class="section__title">三步开始使用</h2>
+                    <p class="section__subtitle">安装、配置、划词，三步完成全部设置。</p>
+                    <div class="steps-grid">
+                        <div class="step" v-for="item in steps" :key="item.title">
+                            <div class="step__num">{{ item.num }}</div>
+                            <h3 class="step__title">{{ item.title }}</h3>
+                            <p class="step__desc">{{ item.desc }}</p>
+                        </div>
+                    </div>
+                </div>
+            </section>
+
+            <section class="section" id="providers">
+                <div class="container">
+                    <h2 class="section__title">兼容你熟悉的大模型</h2>
+                    <p class="section__subtitle">
+                        统一使用 OpenAI Chat Completions 格式，切换服务商只需改地址和模型名。
+                    </p>
+                    <div class="provider-list">
+                        <t-tag v-for="item in providers" :key="item.name"
+                            :theme="item.theme" variant="light" size="large">
+                            {{ item.name }}
+                        </t-tag>
+                    </div>
+                    <p class="provider-note">
+                        设置页提供一键预设，也支持填写任意兼容接口；测试连接通过后才需保存。
+                    </p>
+                </div>
+            </section>
+
+            <section class="section section--soft" id="faq">
+                <div class="container faq-wrap">
+                    <h2 class="section__title">常见问题</h2>
+                    <t-collapse :default-value="[1]" expand-icon-placement="right">
+                        <t-collapse-panel v-for="item in faqs" :key="item.value"
+                            :value="item.value" :header="item.question">
+                            {{ item.answer }}
+                        </t-collapse-panel>
+                    </t-collapse>
+                </div>
+            </section>
+
+            <section class="section install" id="install">
+                <div class="container">
+                    <h2 class="section__title">现在就装上它</h2>
+                    <p class="section__subtitle">无需账号，无需订阅，本地加载即可使用。</p>
+                    <div class="install__card">
+                        <ol class="install__list">
+                            <li>打开 Chrome 地址栏，输入 chrome://extensions 并回车。</li>
+                            <li>开启右上角「开发者模式」。</li>
+                            <li>点击「加载已解压的扩展程序」，选择项目根目录。</li>
+                            <li>点击工具栏插件图标 →「设置」，填写 API Key 并测试连接。</li>
+                            <li>在任意网页选中文本，翻译气泡就会出现。</li>
+                        </ol>
+                        <div class="hero__actions">
+                            <t-button theme="primary" tag="a" :href="repoUrl" target="_blank">
+                                <template #icon>
+                                    <t-icon name="logo-github"></t-icon>
+                                </template>
+                                获取源码
+                            </t-button>
+                            <t-button theme="default" variant="outline"
+                                @click="goToSection('top')">回到顶部</t-button>
+                        </div>
+                    </div>
+                </div>
+            </section>
+        </main>
+
+        <footer class="site-footer">
+            <div class="container footer-inner">
+                <span>中英翻译助手 · 基于 TDesign 设计规范构建</span>
+                <span>密钥本地保存，不上传任何第三方服务器</span>
+            </div>
+        </footer>
+    </div>
+
+    <script src="https://unpkg.com/vue@3/dist/vue.global.prod.js"></script>
+    <script src="https://unpkg.com/tdesign-vue-next/dist/tdesign.min.js"></script>
+    <script src="https://unpkg.com/tdesign-icons-vue-next/dist/index.min.js"></script>
+    <script>
+        (() => {
+            'use strict';
+
+            /** 项目仓库地址。 */
+            const REPO_URL = 'https://github.com/18500233360/chrome_plugin_transformer';
+
+            /** 功能卡片数据。 */
+            const FEATURES = [
+                {
+                    title: '划词即译',
+                    desc: '选中文本后自动弹出翻译气泡，跟随选区定位，不打断当前阅读。',
+                    icon: 'translate',
+                },
+                {
+                    title: '双向自动识别',
+                    desc: '自动判断源语言：中文译为英文，英文译为中文，无需手动切换。',
+                    icon: 'arrow-right',
+                },
+                {
+                    title: '大模型驱动',
+                    desc: '使用你选择的模型生成译文，只返回译文并保留原文格式与换行。',
+                    icon: 'thunder',
+                },
+                {
+                    title: '密钥本地保存',
+                    desc: 'API Key 仅存入 chrome.storage.local，请求只在后台发起。',
+                    icon: 'lock-on',
+                },
+                {
+                    title: '快捷键与右键',
+                    desc: 'Alt + T 快速翻译选中文本，右键菜单也能一键触发。',
+                    icon: 'setting',
+                },
+                {
+                    title: '开源可审计',
+                    desc: '代码全部开放，无遥测、无隐藏上传，方便自行审查与扩展。',
+                    icon: 'code',
+                },
+            ];
+
+            /** 使用步骤数据。 */
+            const STEPS = [
+                {
+                    num: '01',
+                    title: '安装扩展',
+                    desc: '在 chrome://extensions 开启开发者模式，加载已解压的项目目录。',
+                },
+                {
+                    num: '02',
+                    title: '配置接口',
+                    desc: '选择服务商，填写 Base URL、模型名与 API Key，点击测试连接。',
+                },
+                {
+                    num: '03',
+                    title: '开始翻译',
+                    desc: '在网页中划选文本，气泡内可查看方向、复制译文或一键关闭。',
+                },
+            ];
+
+            /** 支持的服务商标签。 */
+            const PROVIDERS = [
+                { name: 'OpenAI', theme: 'primary' },
+                { name: 'DeepSeek', theme: 'success' },
+                { name: '通义千问', theme: 'warning' },
+                { name: '自定义兼容接口', theme: 'default' },
+            ];
+
+            /** 常见问题数据。 */
+            const FAQS = [
+                {
+                    value: 1,
+                    question: 'API Key 会上传到你们的服务器吗？',
+                    answer:
+                        '不会。密钥仅保存在浏览器的 chrome.storage.local，翻译请求由扩展后台直接发往你配置的接口。',
+                },
+                {
+                    value: 2,
+                    question: '为什么选中文本后没有气泡？',
+                    answer:
+                        '请确认已完成设置并保存配置。chrome:// 等特殊页面不允许内容脚本运行，可改用弹窗翻译。',
+                },
+                {
+                    value: 3,
+                    question: '如何更换模型或服务商？',
+                    answer:
+                        '打开插件弹窗中的「设置」，切换服务商会自动填入示例地址与模型，修改后重新保存即可。',
+                },
+                {
+                    value: 4,
+                    question: '支持哪些接口格式？',
+                    answer:
+                        '支持 OpenAI Chat Completions 兼容接口，即 POST /v1/chat/completions，'
+                        + 'Bearer Token 鉴权。',
+                },
+            ];
+
+            /**
+             * 平滑滚动到指定区块。
+             *
+             * @param {string} id 区块 ID
+             * @returns {void}
+             */
+            function goToSection(id) {
+                try {
+                    const target = document.getElementById(id);
+                    if (target) {
+                        target.scrollIntoView({ behavior: 'smooth', block: 'start' });
+                    }
+                } catch (error) {
+                    console.error('[docs] 滚动到区块失败:', error);
+                }
+            }
+
+            /**
+             * 资源加载失败时显示友好提示。
+             *
+             * @param {string} message 提示内容
+             * @returns {void}
+             */
+            function showFallback(message) {
+                const root = document.getElementById('app');
+                if (!root) {
+                    return;
+                }
+                root.className = 'fallback';
+                root.textContent = message;
+            }
+
+            /**
+             * 创建并挂载 Vue 应用。
+             *
+             * @returns {void}
+             */
+            function bootstrap() {
+                if (!window.Vue || !window.TDesign) {
+                    showFallback('页面资源加载失败，请检查网络后刷新重试。');
+                    return;
+                }
+
+                try {
+                    const app = window.Vue.createApp({
+                        setup() {
+                            return {
+                                repoUrl: REPO_URL,
+                                features: FEATURES,
+                                steps: STEPS,
+                                providers: PROVIDERS,
+                                faqs: FAQS,
+                                goToSection: goToSection,
+                            };
+                        },
+                    });
+                    app.use(window.TDesign);
+                    app.mount('#app');
+                } catch (error) {
+                    console.error('[docs] 页面初始化失败:', error);
+                    showFallback('页面初始化失败，请刷新后重试。');
+                }
+            }
+
+            bootstrap();
+        })();
+    </script>
+</body>
+</html>
