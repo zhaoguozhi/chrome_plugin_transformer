@@ -1,0 +1,36 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>中英翻译助手</title>
+    <link rel="stylesheet" href="popup.css">
+</head>
+<body>
+    <div class="popup">
+        <header class="header">
+            <span class="logo">译</span>
+            <div class="header__text">
+                <h1 class="title">中英翻译助手</h1>
+                <p class="subtitle">划词即译 · 密钥本地保存</p>
+            </div>
+        </header>
+
+        <div id="status" class="status status--loading">正在读取配置…</div>
+
+        <main class="main">
+            <label class="label" for="input">输入文本</label>
+            <textarea id="input" class="input" rows="4"
+                placeholder="输入需要翻译的中文或英文…"></textarea>
+            <button id="translateBtn" class="btn btn--primary" type="button">翻译</button>
+            <div id="result" class="result" hidden></div>
+        </main>
+
+        <footer class="footer">
+            <span class="hint">快捷键 Alt + T</span>
+            <button id="openOptionsBtn" class="btn btn--ghost" type="button">设置</button>
+        </footer>
+    </div>
+    <script src="popup.js"></script>
+</body>
+</html>

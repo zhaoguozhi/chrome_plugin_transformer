@@ -1,0 +1,67 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>中英翻译助手 - 设置</title>
+    <link rel="stylesheet" href="options.css">
+</head>
+<body>
+    <div class="page">
+        <header class="header">
+            <h1 class="title">API 设置</h1>
+            <p class="subtitle">
+                配置任意 OpenAI 兼容接口；密钥仅保存在本机 chrome.storage.local，
+                不会上传到其他服务器。
+            </p>
+        </header>
+
+        <main class="card">
+            <div class="field">
+                <label class="label" for="provider">API 服务商</label>
+                <select id="provider" class="control">
+                    <option value="openai">OpenAI</option>
+                    <option value="deepseek">DeepSeek</option>
+                    <option value="qwen">通义千问（DashScope 兼容模式）</option>
+                    <option value="custom">自定义 OpenAI 兼容接口</option>
+                </select>
+                <p class="hint">切换服务商会自动填入示例地址与模型，之后可手动修改。</p>
+            </div>
+
+            <div class="field">
+                <label class="label" for="baseUrl">API Base URL</label>
+                <input id="baseUrl" class="control" type="text" spellcheck="false"
+                    placeholder="例如 https://api.openai.com/v1">
+                <p class="hint">接口会拼接为 Base URL + /v1/chat/completions；若已包含
+                    /v1 或完整路径则自动识别。</p>
+            </div>
+
+            <div class="field">
+                <label class="label" for="apiKey">API Key</label>
+                <div class="input-row">
+                    <input id="apiKey" class="control" type="password" spellcheck="false"
+                        autocomplete="off" placeholder="请输入 API Key">
+                    <button id="toggleKeyBtn" class="btn btn--ghost" type="button">显示</button>
+                </div>
+            </div>
+
+            <div class="field">
+                <label class="label" for="model">模型名称</label>
+                <input id="model" class="control" type="text" spellcheck="false"
+                    placeholder="例如 gpt-4o-mini、deepseek-chat">
+            </div>
+
+            <div class="actions">
+                <button id="saveBtn" class="btn btn--primary" type="button">保存配置</button>
+                <button id="testBtn" class="btn btn--secondary" type="button">测试连接</button>
+                <div id="status" class="status" role="status" aria-live="polite"></div>
+            </div>
+        </main>
+
+        <footer class="footer">
+            <p class="hint">翻译时仅向上述接口发送需要翻译的文本，不发送浏览记录或其他页面内容。</p>
+        </footer>
+    </div>
+    <script src="options.js"></script>
+</body>
+</html>
